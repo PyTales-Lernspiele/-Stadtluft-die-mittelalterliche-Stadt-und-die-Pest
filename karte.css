@@ -1,0 +1,154 @@
+.stadtkarte {
+  width: 100%;
+  color: #333c35;
+}
+.stadtkarte-plan {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid #b5a886;
+  border-radius: 4px;
+  background: #e8dfc7;
+}
+.stadtkarte-plan .stadtkarte-bild {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  object-fit: contain;
+  border-radius: 0;
+  aspect-ratio: 720 / 440;
+}
+.stadtkarte-plan .stadtkarte-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.34em;
+  min-height: 28px;
+  min-width: 39px;
+  width: auto;
+  margin: 0;
+  padding: 0.3em 0.65em;
+  color: #504b3a;
+  background: #f7f0dc;
+  border: 1px solid #80765f;
+  border-radius: 30px;
+  font:
+    600 clamp(0.7rem, 1.7vw, 0.89rem) / 1.1 system-ui,
+    sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px #4f402a27;
+  cursor: pointer;
+}
+.stadtkarte-plan .stadtkarte-pin::before {
+  content: '';
+  position: absolute;
+  inset: -5px -1px;
+  border-radius: inherit;
+}
+.stadtkarte-punkt {
+  width: 0.56em;
+  height: 0.56em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+}
+.stadtkarte-plan .stadtkarte-pin.bekannt {
+  background: #35544c;
+  border-color: #203d35;
+  color: #fff7e2;
+}
+.stadtkarte-pin.bekannt .stadtkarte-punkt {
+  background: #efc385;
+  border-color: #efc385;
+}
+.stadtkarte-plan .stadtkarte-pin[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px #f7f0dc,
+    0 0 0 3px #584c35;
+}
+.stadtkarte-plan .stadtkarte-pin:focus-visible {
+  z-index: 1;
+  outline: 3px solid #8b3e28;
+  outline-offset: 4px;
+}
+.stadtkarte-plan .stadtkarte-pin:hover {
+  filter: brightness(1.05);
+}
+.stadtkarte-notiz {
+  border-inline-start: 3px solid #ab7250;
+  margin: 1rem 0 1.1rem;
+  padding: 0 0.85rem;
+}
+.stadtkarte-ort {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: baseline;
+}
+.stadtkarte-ort strong {
+  color: #303e35;
+  font:
+    600 1.16rem/1.35 Georgia,
+    serif;
+}
+.stadtkarte-besuch {
+  font:
+    600 0.77rem/1.3 system-ui,
+    sans-serif;
+  color: #575e50;
+}
+.stadtkarte .stadtkarte-notiz p,
+.stadtkarte .stadtkarte-hinweis {
+  color: inherit;
+  margin: 0.25rem 0 0;
+  font-size: 0.99rem;
+  line-height: 1.5;
+}
+.stadtkarte .stadtkarte-wege {
+  margin: 0;
+  border-top: 1px solid #c9bea3;
+  padding: 0.7rem 0 0;
+  background: transparent;
+}
+.stadtkarte .stadtkarte-wege summary {
+  min-height: 32px;
+  cursor: pointer;
+  color: #3c493d;
+  font-weight: 600;
+}
+.stadtkarte .stadtkarte-wege summary:focus-visible {
+  outline: 3px solid #955330;
+  outline-offset: 2px;
+}
+.stadtkarte .stadtkarte-wege ul {
+  list-style: none;
+  margin: 0.4rem 0 0.7rem;
+  padding: 0;
+}
+.stadtkarte .stadtkarte-wege li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.12rem 0.5rem;
+  border-bottom: 1px dotted #bdb095;
+  padding: 0.33rem 0;
+}
+.stadtkarte .stadtkarte-hinweis {
+  font-size: 0.88rem;
+}
+@media (max-width: 440px) {
+  .stadtkarte-plan .stadtkarte-pin {
+    min-height: 25px;
+    padding: 0.3em 0.46em;
+    font-size: 0.68rem;
+  }
+  .stadtkarte-ort strong {
+    font-size: 1.08rem;
+  }
+}
