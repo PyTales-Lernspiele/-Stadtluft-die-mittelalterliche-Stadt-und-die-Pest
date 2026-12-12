@@ -1,8 +1,49 @@
 const kaufwort = 'Ich bringe Konrad alle zwölf Ellen.';
 const hauswort = 'Ich bringe dir vier Ellen für Peter.';
+const abend = {
+  fenster: 'Ich bleibe mit Grete am Fenster.',
+  garn: 'Ich wickle das Garn für dich ab.',
+  schale: 'Ich richte Peter die Schale her.',
+  waesche: 'Ich hänge die Wäsche für dich auf.',
+};
 
 function wahl(text, next, set) {
   return set ? { text, next, set } : { text, next };
+}
+
+function abendwort(hilfe, next) {
+  return wahl('„' + abend[hilfe] + '“', next, { hilfe });
+}
+
+function rueckblick(s) {
+  switch (s.hilfe) {
+    case 'fenster':
+      return (
+        '„‚' +
+        abend.fenster +
+        '‘ So hast du gesagt“, ruft Grete vom Bäckerladen herüber. Gestern habt ihr gezählt, wie viele Menschen mit einem Korb vorbeikamen. Bis sieben ging es gut. Heute zeigt sie dir, wie man an beiden Händen weiterzählt.'
+      );
+    case 'garn':
+      return (
+        'Käthe wartet vor dem Backofen auf dich. „‚' +
+        abend.garn +
+        '‘ Weißt du, was Grete gemacht hat, als du mir die Spindel abgenommen hast? Sie ist auf meinem Schoß eingeschlafen. Bis zur Abendglocke.“'
+      );
+    case 'schale':
+      return (
+        '„‚' +
+        abend.schale +
+        '‘ Das hab ich gestern noch gehört“, sagt Berta. „Dann bin ich auf der Bank eingenickt.“ Peter schiebt dir seine Schale hin. „Heute auch wieder so dünn, ja?“'
+      );
+    case 'waesche':
+      return (
+        '„‚' +
+        abend.waesche +
+        '‘ Das war das Letzte, was ich vor dem Einschlafen gehört hab“, sagt Berta. Vom Bett aus sieht Peter die lange Bahn draußen im Wind. „An der einen Ecke hast du zwei Knoten gemacht. Der erste hat nicht gehalten.“'
+      );
+    default:
+      return null;
+  }
 }
 
 function blatt(day, when, place, title, art, paragraphs, action) {
@@ -14,7 +55,7 @@ function begegnet(s) {
     return `Berta legt dir die Hand auf den Ärmel. „${s.name}, du hast gesagt: ‚${s.quote}‘ Ich hab das nasse Tuch schon abgezogen. Dann musste ich es ihm wieder unterlegen.“ Sie wartet. „Ich hätte dir gleich sagen müssen, dass ich mit dem ganzen Ballen zum Kai gehe“, sagst du.`;
   }
   if (s.route === 'haus' && s.promise === 'handel') {
-    return `Else sieht auf deine Finger. „Weißt du noch, ${s.name}? ‚${s.quote}‘ Genau so hast du es gesagt. Ich bin mit diesem Satz im Kopf zum Bäcker gegangen.“ Du erinnerst dich, wie leicht dir das Versprechen über die Lippen kam. „Ja“, sagst du. „Du hast zwölf gehört. Bekommen hat er acht.“`;
+    return `Else sieht auf deine Finger. „Weißt du noch, ${s.name}? ‚${s.quote}‘ Genau so hast du es gesagt. Ich bin mit diesem Satz im Kopf zum Bäcker gegangen.“ Du erinnerst dich, wie leicht dir das Versprechen über die Lippen kam. „Ja“, sagst du. „Ich hab dir zwölf versprochen und ihm acht gegeben.“`;
   }
   if (s.route === 'handel') {
     return `„${s.name}, ich hab noch deine Stimme im Ohr“, sagt Else. „‚${s.quote}‘ Ich hab den Ballen selber auf Konrads Brett gesehen. Da konnte ich Käthe endlich sagen, wie viel für sie kommt.“`;
@@ -36,13 +77,19 @@ function wache(s) {
 
 function hofgang(s) {
   return s.corrected
-    ? 'Der Gang um das Haus hat euch das letzte Tageslicht gekostet. Du hast Bertas Arm an der Hoftür selbst gesehen. Als du bei Gertrud eintrittst, muss sie die Lampe noch einmal anzünden.'
-    : 'Vom Hof hast du Mirjams Aussage, von der Vorderseite Lenes. Wo die Körbe an diesem Nachmittag angenommen wurden, hast du selbst nicht gesehen. Als Gertrud fragt, nennst du ihr die beiden Frauen, von denen du es weißt.';
+    ? '„Geh morgen bis ans Hoffenster, Lene. Berta hat mir eben erzählt, dass sie dich von Peters Bett aus sehen kann.“ In der Webstube tastest du nach dem gerissenen Faden. Im Dämmerlicht sehen alle gleich aus. Gertrud schiebt die Bank zurück. „Dann brauch ich dich morgen beim ersten Licht.“'
+    : 'Du erzählst Lene, wie Mirjam ihren Korb abgegeben hat. „Zeigst du mir morgen den Weg?“, fragt Lene sie. Mirjam nickt. Am Fenster reicht das Licht noch, um beide Enden des gerissenen Fadens zu finden. Gertrud hält sie dir hin. Du knüpfst.';
+}
+
+function lenesKorb(s) {
+  return s.corrected
+    ? 'Beim ersten Licht sitzt du schon mit Gertrud am Webstuhl. Kaum ist der Faden angeknüpft, winkt Lene mit dem leeren Korb. „Berta hat mich gleich gesehen! Die Suppe steht bei Peter.“ Ihr Daumen streicht über die glatte Stelle, die Mirjam gestern geflickt hat.'
+    : 'Der Webstuhl klappert schon, als Mirjam Lene abholt. Vom Fenster aus siehst du die beiden mit dem Korb hinter Bertas Haus verschwinden. Lene kommt allein zurück. „Die Suppe ist drüben“, ruft sie. „Und morgen finde ich den Weg selber.“';
 }
 
 function zeugen(s, handel) {
   const einstieg = handel
-    ? 'Du kommst wegen eines leeren Brotkorbs in die Gasse. Der Fährknecht Lorenz will ihn gar nicht erst über die Schwelle tragen. Berta nehme heute keinen Korb an, sagt er. Gertrud zieht ihn am Henkel zu sich. Gerade heute nehme Berta Körbe an.'
+    ? 'Du hast den leeren Brotkorb unter dem Arm, als dich der Fährknecht Lorenz vor Bertas Tür anhält. „Den kannst du gleich wieder mitnehmen. Berta nimmt heute keinen Korb an.“ Von drüben ruft Gertrud, gerade heute nehme Berta Körbe an.'
     : 'Als du von Peters Bett aufstehst, fehlt der Korb für seine Schale. Draußen schickt der Fährknecht Lorenz einen Jungen damit weg. Berta nehme heute keinen Korb an. Gertrud hält den Jungen auf. Gerade heute nehme Berta Körbe an.';
   return blatt(
     3,
@@ -52,8 +99,9 @@ function zeugen(s, handel) {
     'evening',
     [
       einstieg,
-      'Mirjam hat mit Gertrud gesprochen. Du kennst ihre Hände an den hellen Weidenruten ihrer Körbe. Einen Korb mit zwei Henkeln hat sie nie verkauft. Den hat sie für ihre Schwester in Straßburg geflochten. Dort trieben Christen am Valentinstag die jüdischen Einwohner zusammen und ermordeten viele von ihnen. Seither fehlt Mirjam jedes Wort von ihrer Schwester. Wenn ein Schiff anlegt, fragt sie die Reisenden selbst.',
-      `„${s.name}, wenn du mich nach meinem Korb fragst, kann ich dir antworten“, sagt Mirjam. „Wer hat denn auf der anderen Seite der Gasse gestanden?“`,
+      'Auf der Schwelle flicht Mirjam eine frische Weidenrute um den gesplitterten Henkel von Lenes Korb. Einen Korb mit zwei Henkeln hat sie nie verkauft. Den hat sie für ihre Schwester in Straßburg geflochten. Dort trieben Christen am Valentinstag die jüdischen Einwohner zusammen und ermordeten viele von ihnen. Seither fehlt Mirjam jedes Wort von ihrer Schwester. Wenn ein Schiff anlegt, fragt sie die Reisenden selbst.',
+      '„Morgen bringe ich Peter Suppe“, sagt Lene. „Wo soll ich denn jetzt klopfen?“ Mirjam sieht zu dir auf. „Wer hat eigentlich an welcher Tür gestanden?“',
+      `Gertrud ruft dir nach. „${s.name}, denk an den gerissenen Kettfaden. Zum Anknüpfen brauchen wir noch Licht.“`,
     ],
     { task: 'witness' },
   );
@@ -88,8 +136,8 @@ export function scene(s) {
         'Wo die Schere ansetzt',
         'loom',
         [
-          'Du lockerst die rote Schnur. Gertrud lässt Konrad von nebenan holen. Er fährt mit dem Ellenstab über die Bahn. „Zwölf habe ich gekauft. Wenn vier hier gebraucht werden, nehme ich auch acht. Bezahlen kann ich euch dann nur acht.“ Er legt den Stab quer über die vierte Elle und tritt einen Schritt zurück.',
-          'Gertrud rechnet auf dem Tisch mit drei Spulen. Bei acht Ellen kann sie Käthes älteren Lohn ganz auszahlen, Elses jüngeren nur zum Teil. Den Rest schuldet sie Else weiter. Die Schere liegt jetzt auf deiner Seite des Tischs.',
+          'Du lockerst die rote Schnur. Gertrud lässt Konrad von nebenan holen. „Zwölf habe ich gekauft. Dafür gibt’s morgen früh das Geld am Kai. Wenn ihr hier vier braucht, nehme ich auch acht.“ Er wiegt seinen Beutel in der Hand. „Die acht kann ich euch gleich bezahlen.“ Dann legt er den Ellenstab quer über die vierte Elle.',
+          'Gertrud schiebt drei Spulen über den Tisch. „Eine für Käthe. Auf die wartet sie schon seit letzter Woche. Die beiden hier für Else.“ Sie nimmt eine von Elses Spulen weg. „So viel bleibe ich dir schuldig, wenn er nur acht Ellen nimmt.“ Die Schere liegt jetzt auf deiner Seite des Tischs.',
         ],
         { task: 'loom' },
       );
@@ -102,7 +150,7 @@ export function scene(s) {
         'quay',
         [
           s.promise === 'haus'
-            ? 'Als du mit dem ganzen Ballen aus der Tür gehst, hält Berta dir noch einen Augenblick die Arme hin. Du musst ihr im Vorbeigehen sagen, dass du ihr nichts mitbringst.'
+            ? 'Auf der Treppe kommt dir Berta wieder entgegen. Sie hält dir beide Arme hin. „Ich muss mit dem ganzen Ballen an den Kai“, sagst du. Else geht hinter dir her. Bis zum Schiff hörst du nur eure Schritte.'
             : 'Else wartet, bis du mit dem Ballen aus der Tür bist. Dann kommt sie mit dir. Sie will sehen, an wen die Wochen gehen, die sie am Rocken saß.',
           'Der volle Ballen passt kaum zwischen Pfosten und Schiffswand hindurch. Konrad nimmt ihn dir ab. Wo die rote Schnur in deinem Arm lag, bleibt ein weißer Strich. Vor Else misst er die zwölf Ellen nach und wickelt sie auf ein Brett für die Fahrt. Morgen früh, ehe er ablegt, zahlt er Gertrud aus.',
           `Else holt zwei angenähte Säckchen aus ihrem Rock. „Eins für Käthe, eins für mich. Wenn du das Geld holst, ${s.name}, möchte ich neben dir stehen.“ Sie dreht ihr Kerbholz zwischen den Fingern. „Oder du fragst heute schon den Bäcker, was von meinem Lohn für das angeschriebene Brot weggeht.“`,
@@ -135,7 +183,7 @@ export function scene(s) {
         'Am Nachmittag',
         'Backstube',
         'Die andere Hälfte',
-        'noon',
+        'bakery',
         [
           'Der Bäcker legt Elses Holz an seinen Gegenstock. Die Kerben passen ineinander. Die tiefe am Ende zählt er als zwei Laibe. Du siehst ihn noch einmal beide Hölzer zusammendrücken. Unter dem Mehl kommen zwei schmale Schnitte zum Vorschein.',
           '„Dann sag ihr das so“, meint er. Zu Hause ziehst du Else den Abstand der beiden Striche auf der Handfläche nach. Sie war mit einem einzigen Laib weniger in die Rechnung gegangen. Sie gibt dir das Holz für morgen wieder mit. Mit ihrem Geld darfst du genau diese Striche bezahlen.',
@@ -157,20 +205,43 @@ export function scene(s) {
         ],
         { task: 'errand' },
       );
+    case 'handelheim':
+      return blatt(
+        2,
+        'Mittagsglocke',
+        'Webergasse',
+        'Grete lässt nicht los',
+        'noon',
+        [
+          s.late
+            ? 'An der Backstube hast du gewartet, bis die ersten Laibe aus dem Ofen kamen. Am Kai hing dann nur noch ein loses Seil im Wasser. Konrads Knecht hat dir über die Planken nachgerufen, morgen bringe er die Pfennige selbst. Jetzt steht Käthe vor der Webstube. Du musst es ihr sagen.'
+            : 'Als du am Kai die Hand ausgestreckt hast, löste einer schon das Seil vom Pfosten. Du hast die Pfennige, und vom Bäcker weißt du, wie viele davon für Elses Brot draufgehen. Vor der Webstube sieht Käthe den Beutel unter deinem Arm.',
+          s.late
+            ? '„Also noch eine Nacht.“ Käthe hebt ihre Tochter vom Mäuerchen. „Grete, lass ' +
+              s.name +
+              ' durch.“ Die Kleine bleibt vor dir stehen. Sie kennt deinen Namen. Sie hat ihn den ganzen Vormittag rufen hören.'
+            : '„Da bist du ja, ' +
+              s.name +
+              '!“ Käthes kleine Tochter springt vom Mäuerchen. „Grete, lass sie erst zu Else durch“, sagt Käthe. „Die zählt uns das Geld ab.“',
+          'Käthe muss bis zum Abend eine Spindel leer wickeln. Grete hat sich in ihrem Rock festgedreht. Wenn Käthe sich auch nur ein bisschen bückt, lacht die Kleine und lässt sich mit dem ganzen Gewicht nach hinten fallen.',
+        ],
+        { choices: [abendwort('fenster', 'handel3'), abendwort('garn', 'handel3')] },
+      );
     case 'handel3':
       return blatt(
         3,
         'Am Morgen',
         'Bei der Backstube',
         'Was von den Münzen bleibt',
-        'noon',
+        'bakery',
         [
+          rueckblick(s),
           s.late
-            ? 'Gestern am Kai war das Brett mit dem Leinen schon an Bord und das Schiff fort. Else musste noch eine Nacht anschreiben lassen. Erst heute bringt Konrads Knecht die ausstehenden Pfennige. Auf dem Kerbholz steht jetzt ein Schnitt mehr.'
-            : 'Am Kai hattest du die Hand gerade ausgestreckt, als drüben das Seil vom Pfosten glitt. Noch am selben Morgen war das Geld bei Else. Heute am Ofen hat sie ihren Laib bis auf den dunklen Knust aufgegessen.',
+            ? 'Else hat gestern noch einmal Brot anschreiben lassen. Auf dem Holz ist ein Schnitt mehr. Jetzt endlich kommt Konrads Knecht mit dem Geld. Gertrud nimmt den Kaufpreis entgegen und zählt den Lohn ab.'
+            : 'Seit gestern Mittag hat Else das Geld. Heute am Ofen hat sie ihren Laib bis auf den dunklen Knust aufgegessen.',
           lohnnachricht(s),
           'An der Ofentür hing gestern noch Bertas altes Tragtuch. Der Bäcker hat es abgenommen. „Mirjam hat es für sie ausgekocht“, sagt er. „So lang hat ihr Bruder auf Bertas Schürze gelegen.“ Du warst die ganze Zeit bloß zwei Gassen weiter.',
-        ],
+        ].filter(Boolean),
         { choices: [wahl('Den Brotkorb in Bertas Gasse zurücktragen', 'handelzeug')] },
       );
     case 'haus1':
@@ -182,9 +253,9 @@ export function scene(s) {
         'noon',
         [
           s.promise === 'handel'
-            ? 'Else hat dir in der Werkstatt beim Schneiden zugesehen. Den Beutel, den sie sich für ihren Lohn an den Gürtel gebunden hatte, hat sie wieder abgenommen.'
+            ? 'Else war gleich nach deinem Versprechen zum Bäcker gelaufen. Als sie zurückkam, hattest du schon geschnitten. Sie hat den leeren Beutel wieder vom Gürtel gelöst und ist neben Gertrud sitzen geblieben.'
             : 'Berta hört den ersten Schnitt und zieht im Sitzen ihre Schuhe an. „Jetzt kann ich die Hände brauchen“, sagt sie und nimmt dir den Stoff ab.',
-          'Berta hält die Tür mit der Schulter auf. Eure vier Ellen hat sie vor dir hergetragen. Die anderen acht hat Konrad am Werktisch wieder zusammengerollt. Berta schneidet die Bahn in der Mitte durch. Peter nimmt eine Ecke zwischen die Zähne, damit du das Ende unter seiner Hüfte hindurchziehen kannst.',
+          'Berta hält die Tür mit der Schulter auf. Die vier Ellen hat sie vor dir hergetragen. Die anderen acht hat Konrad gleich am Werktisch bezahlt. Berta schneidet die Bahn in der Mitte durch. Peter nimmt eine Ecke zwischen die Zähne, damit du das Ende unter seiner Hüfte hindurchziehen kannst.',
           `Als ihr fertig seid, hängt Bertas Haar bis in die Wasserschüssel. „Du kannst hier eine Weile die Augen zumachen“, sagst du. Sie schüttelt den Kopf. Auf dem Boden liegt noch das nasse Zeug. Peter spuckt einen Faden aus. „${s.name} kann bei mir sitzen. Aber gebt mir etwas, womit ich auf Holz klopfen kann.“`,
         ],
         {
@@ -206,7 +277,7 @@ export function scene(s) {
         'Am Nachmittag',
         'Peters Kammer',
         'Zwei Schläge',
-        'house',
+        'room',
         [
           'Du gibst Peter den hölzernen Löffel vom Bord. Ein Schlag soll bedeuten, dass er trinken will. Zwei, dass du ihm beim Drehen helfen sollst. Während Berta schläft, schlägt er zweimal. Du greifst nach dem Tuch. „Andersherum“, flüstert er. „Ich möchte das Fenster sehen.“',
           'Als du gehst, kniet Else in der Werkstatt bei Gertrud. Du hörst, wie sie den Lohnrest in einen bestimmten Satz fassen lässt. „Von deinem nächsten Verkauf, Gertrud. Bevor du neues Garn nimmst.“ Gertrud gibt ihr die Hand darauf.',
@@ -241,20 +312,39 @@ export function scene(s) {
         ],
         { task: 'errand' },
       );
+    case 'hausheim':
+      return blatt(
+        2,
+        'Mittagsglocke',
+        'Bertas Haus',
+        'Auf der untersten Stufe',
+        'house',
+        [
+          s.late
+            ? 'Im Waschhof hast du auf die Wäscherin gewartet. Dann bist du mit dem Tragtuch zur Backstube gelaufen. Der Bäcker hat den Korb über dem Tisch umgedreht. Ein paar Krümel sind auf das Mehl gefallen.'
+            : 'Den Laib hast du in der Backstube noch warm in die Arme genommen. Im Waschhof war die Wäscherin schon beim Aufbruch. Sie hat dir Bertas Tragtuch vom letzten Pflock geholt. Jetzt duftet es nach Brot.',
+          s.late
+            ? 'Berta hört dir zu, ohne aufzustehen. „Oben im Topf ist noch Zwieback. Den kann man klein klopfen.“ Sie rückt auf der untersten Treppenstufe ein Stück zur Seite, damit du dich zu ihr setzen kannst.'
+            : 'Berta bricht den Laib auf. „Die Hälfte heben wir für morgen auf.“ Sie rückt auf der untersten Treppenstufe ein Stück zur Seite. Ihr teilt euch die erste Kruste.',
+          'Über dem Rand des Zubers hängt das nasse Leinen. Von der Ecke tropft es in den Hof. Oben klopft Peter mit dem Löffel. „Ich komme ja“, ruft Berta. Sie hat es so leise gesagt, dass selbst du es kaum gehört hast.',
+        ],
+        { choices: [abendwort('schale', 'haus3'), abendwort('waesche', 'haus3')] },
+      );
     case 'haus3':
       return blatt(
         3,
         'Am Morgen',
         'Peters Kammer',
         'Ein Löffel voll',
-        'house',
+        'room',
         [
+          rueckblick(s),
           s.late
-            ? 'Als du gestern den Waschhof hinter dir hattest, war der Brotkorb in der Backstube leer. Zum Abendessen hat Berta den letzten Zwieback klein geklopft und lange eingeweicht. Erst heute riecht es in Peters Schale nach frischem Brot.'
-            : 'Das Brot hast du gestern gerade noch warm an dich gedrückt, bevor es weiter zum Waschhof ging. Berta konnte Peter davon eine Schale einweichen und die andere Hälfte bis heute aufsparen.',
+            ? 'Gestern musste der hart gewordene Zwieback lange im Wasser liegen. Erst heute riecht es in Peters Schale nach frischem Brot.'
+            : 'Berta schneidet dünne Scheiben von dem halben Laib, der von gestern übrig ist. Die erste zerfällt in der warmen Brühe.',
           wache(s),
           'Auf der Treppe begegnest du Käthe. Vom Geld für die acht Ellen hat Gertrud ihr den ganzen alten Lohn bezahlt. „Else hat mich mit zum Bäcker genommen“, sagt Käthe. „Und dann hat sie mich allein eintreten lassen. Ihr Geld reicht diese Woche wieder nicht.“',
-        ],
+        ].filter(Boolean),
         { choices: [wahl('Nach dem Korb für Peters Schale sehen', 'hauszeug')] },
       );
     case 'handelzeug':
@@ -306,8 +396,9 @@ export function scene(s) {
         'Auf derselben Bank',
         'workshop',
         [
-          'Käthe streckt die rote Ballenschnur auf der Bank aus. Das kurze Ende sticht noch, als du es mit dem Daumen festhältst. Längs der Schnur legt sie für jede Woche einen Kirschkern aufs Holz. An der Stelle, wo sie Elses Rocken übernahm, hält Gertrud die Hand auf. Käthe legt den letzten Kern selbst hinein.',
-          'Berta bringt Peters Hemd zum Flicken. Er hat die Nacht auf ihrer Schürze gelegen, bis Mirjam mit dem gewaschenen Tragtuch kam. Heute kann er sich aufsetzen, erzählt sie. Diesmal klopft sie beim Eintreten den Dreck von den Schuhsohlen.',
+          lenesKorb(s),
+          'Käthe streckt die rote Ballenschnur auf der Bank aus. Das kurze Ende sticht noch, als du es mit dem Daumen festhältst. Längs der Schnur legt sie für jede Woche einen Kirschkern aufs Holz. „Und die Woche, in der ich Elses Garn fertig gesponnen hab?“ Gertrud hält die Hand auf. Käthe legt den letzten Kern selbst hinein.',
+          'Berta bringt Peters Hemd zum Flicken. In der ersten Nacht hat er auf ihrer Schürze gelegen, bis Mirjam mit dem gewaschenen Tragtuch kam. Heute kann er sich aufsetzen, erzählt sie. Diesmal klopft sie beim Eintreten den Dreck von den Schuhsohlen.',
           begegnet(s),
           'Als die Frauen gehen, sitzt Käthe noch immer auf der Bank. Mit der Spitze eines Kirschkerns zeichnet sie ihre Woche in den Leinstaub.',
         ],
@@ -319,8 +410,9 @@ export function scene(s) {
         'Früher Morgen',
         'Von der Webstube zu Bertas Haus',
         'Der Platz am Kopfende',
-        'house',
+        'room',
         [
+          lenesKorb(s),
           'Vor der Werkstatttür hat Else ein Stück der roten Ballenschnur um den Henkel ihres Krugs gebunden. Du greifst hinein und spürst wieder die störrische Spitze. Käthe hat ihren Lohn, sagt Else, und für heute hat sie auch Elses Rocken genommen. Gemeinsam tragt ihr den Krug hinüber.',
           'Berta trägt ihre Schuhe diesmal an den Füßen. Die ganze Nacht hat sie am Kopfende gesessen. Peters erstes frisches Tuch war ein altes Tragtuch, das Mirjam ihr ausgekocht hat. Nun steht Berta auf, und Else setzt sich auf den warmen Platz.',
           begegnet(s),
@@ -336,7 +428,8 @@ export function scene(s) {
         'Bertas Schuhe',
         'morning',
         [
-          'Du triffst Berta auf der Webbank, den Rücken gegen den leeren Platz, auf dem vor drei Tagen der Ballen lag. Endlich hat sie beide Hände frei, um ihre Schuhe fest zu binden. Am Haken hängt Peters trockenes Leinen. Am Rand steht ein Faden ab. Du siehst Peter wieder vor dir, wie er beim ersten Wechsel eine Ecke zwischen den Zähnen hielt.',
+          lenesKorb(s),
+          'Berta kommt herüber und setzt sich auf die Webbank, genau dahin, wo vor drei Tagen der Ballen lag. Endlich hat sie beide Hände frei, um ihre Schuhe fest zu binden. Am Haken hängt Peters trockenes Leinen. Am Rand steht ein Faden ab. Du siehst Peter wieder vor dir, wie er beim ersten Wechsel eine Ecke zwischen den Zähnen hielt.',
           'Else kommt mit einer Spindel unter dem Arm vorbei. Käthes Brot ist bezahlt. Else selbst hat ihren Laib wieder anschreiben lassen. „Gertrud hat mir den Rest für die nächste Einnahme zugesagt“, sagt sie. „Bis dahin hat der Bäcker immer noch mein Holz.“',
           begegnet(s),
           'Du gehst über die Gasse. Peter hebt den Löffel, als die Tür aufgeht. Von draußen hörst du Bertas Schuhe, erst auf den drei Stufen, dann leiser auf dem Weg zum Wasser. „Lass sie“, sagt er, obwohl du noch gar nichts gesagt hast.',
@@ -351,6 +444,7 @@ export function scene(s) {
         'Zwei Hälften Holz',
         'workshop',
         [
+          lenesKorb(s),
           'Else sitzt wieder auf der Webbank. Die rote Schnur liegt in der Tischfuge. Else zieht sie heraus und rollt sie mit dem Zeigefinger auf. Die steife Spitze hinterlässt einen hellen Halbmond auf ihrer Haut. Für ihren eigenen Lohnrest hat Gertrud einen Haselspan zurechtgeschnitten. Else sieht zu, wie sie die ausstehenden Pfennige einkerbt, ehe sie das Holz spaltet. Eine Hälfte steckt Else ein.',
           'An der offenen Tür klopft Berta mit Peters Löffel auf den Pfosten. Heute Morgen hat Mirjam die erste Stunde am Bett übernommen. „Er hat nach einem zweiten Löffel Brot gefragt“, sagt Berta. „Den ersten hat er selber gehalten.“',
           begegnet(s),

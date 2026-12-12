@@ -1,3 +1,5 @@
+import { errandMap, roadBetween } from './karte.js';
+
 const make = (tag, text, klass) => {
   const item = document.createElement(tag);
   if (text !== null && text !== undefined) item.textContent = text;
@@ -32,7 +34,7 @@ function commit(label, run) {
   return button;
 }
 
-function worktable(root, s, done) {
+function worktable(root, s, done, saveDraft) {
   const promise = make('blockquote', '', 'u-quote');
   promise.append(
     make('span', 'Dein Wort an ' + (s.promise === 'haus' ? 'Berta' : 'Else'), 'u-attribution'),
@@ -91,19 +93,27 @@ function worktable(root, s, done) {
       '.';
   }
   for (const [cut, length, label] of [
-    [4, '4 Ellen', 'Abschneiden'],
+    [4, '4 Ellen', 'Teilen'],
     [0, '12 Ellen', 'Ganz lassen'],
   ]) {
-    const marker = action('', () => choose(cut), {
-      'data-cut': cut,
-      'aria-pressed': 'false',
-      'aria-label': cut ? 'Vier Ellen für Berta abschneiden' : 'Den Ballen ganz lassen',
-    });
+    const marker = action(
+      '',
+      () => {
+        choose(cut);
+        saveDraft({ cut });
+      },
+      {
+        'data-cut': cut,
+        'aria-pressed': 'false',
+        'aria-label': cut ? 'Vier Ellen für Berta abschneiden' : 'Den Ballen ganz lassen',
+      },
+    );
     marker.classList.add('u-mark');
     marker.append(make('strong', length), make('span', label));
     picture.append(marker);
   }
   root.append(promise, question, status, finish);
+  if ([0, 4].includes(s.draft?.cut)) choose(s.draft.cut);
 }
 
 const stops = {
@@ -117,16 +127,12 @@ const stops = {
   backstube: { label: 'Backstube', opens: 4, shuts: 7 },
 };
 
-function distance(a, b) {
-  return [a, b].includes('kai') && [a, b].includes('backstube') ? 3 : 2;
-}
-
 function schedule(plan) {
   let time = 0;
   let previous = 'webstube';
   return plan.map((id) => {
     const stop = stops[id];
-    const walk = distance(previous, id);
+    const walk = roadBetween(previous, id).time;
     const arrival = time + walk;
     const service = Math.max(arrival, stop.opens);
     const missed = service > stop.shuts;
@@ -136,14 +142,14 @@ function schedule(plan) {
   });
 }
 
-function errand(root, s, done) {
+function errand(root, s, done, saveDraft) {
   const trade = s.route === 'handel';
   const other = trade ? 'kai' : 'waschhof';
   const stations = [other, 'backstube'];
   const heading = make('h3', 'Zwischen Früh- und Mittagsglocke', 'u-question');
   const intro = make(
     'p',
-    'Du gehst bei der Frühglocke los (0). Bis zur Mittagsglocke (8) rechnet Gertrud mit acht gleich langen Wegzeiten. Eine Übergabe braucht eine davon. Kommst du zu früh, wartest du.',
+    'Die Frühglocke ist dein Start (0). Bis Mittag hast du acht Wegzeiten. Die Zahlen zeigen, wann eine Übergabe beginnen kann. Sie dauert eine Wegzeit. Kommst du früher, musst du warten.',
     'u-instruction',
   );
   const hours = make('dl', '', 'u-hours');
@@ -156,32 +162,35 @@ function errand(root, s, done) {
           ? 'Der Bäcker hat Elses offene Brotrechnung zur Hand.'
           : 'Der Bäcker gibt die frischen Laibe aus.'
         : stop.purpose;
-    item.append(
-      make('dt', stop.label),
-      make('dd', 'Offen von ' + stop.opens + ' bis einschließlich ' + stop.shuts + '. ' + purpose),
-    );
+    const label = make('dt', stop.label);
+    const hoursText = make('span', 'Offen ' + stop.opens + '–' + stop.shuts);
+    label.append(hoursText);
+    item.append(label, make('dd', purpose));
     hours.append(item);
   }
   const paths = make(
     'p',
-    'Von der Webstube zu jedem Ziel: 2 Wegzeiten. Zwischen ' +
+    'Von der Webstube aus sind es jeweils ' +
+      roadBetween('webstube', other).time +
+      ' Wegzeiten. Zwischen ' +
       stops[other].label +
-      ' und Backstube: ' +
-      distance(other, 'backstube') +
+      ' und Backstube liegen ' +
+      roadBetween(other, 'backstube').time +
       ' Wegzeiten.',
     'u-paths',
   );
-  let plan = [];
+  const saved = s.draft?.plan;
+  let plan = Array.isArray(saved) ? [...new Set(saved.filter((id) => stations.includes(id)))] : [];
   const prompt = focusHeading('Wohin gehst du zuerst?');
-  const controls = make('div', '', 'u-options');
   const timeline = make('ol', '', 'u-timeline');
   const status = statusLine();
   const reset = action(
     'Reihenfolge ändern',
     () => {
       plan = [];
+      saveDraft({ plan: [] });
       paint();
-      controls.firstElementChild.focus();
+      buttons.get(other).focus();
     },
     { 'data-reset-plan': '' },
   );
@@ -191,16 +200,17 @@ function errand(root, s, done) {
   });
   const foot = make('div', '', 'u-options');
   foot.append(finish, reset);
-  const directions = { kai: 'Zum Kai', waschhof: 'Zum Waschhof', backstube: 'Zur Backstube' };
   const buttons = new Map(
     stations.map((id) => [
       id,
       action(
-        directions[id],
+        stops[id].label,
         () => {
           if (plan.includes(id)) return;
           plan.push(id);
+          saveDraft({ plan: [...plan] });
           paint();
+          foot.scrollIntoView({ block: 'nearest' });
           if (plan.length === 2) finish.focus();
           else buttons.get(stations.find((otherId) => !plan.includes(otherId))).focus();
         },
@@ -208,24 +218,23 @@ function errand(root, s, done) {
       ),
     ]),
   );
-  controls.append(...buttons.values());
+  const route = errandMap(buttons);
 
   function paint() {
     prompt.textContent = ['Wohin gehst du zuerst?', 'Wohin gehst du danach?', 'Dein Botengang'][
       plan.length
     ];
     const full = plan.length === 2;
-    for (const [id, b] of buttons) b.disabled = plan.includes(id);
-    controls.hidden = full;
+    route.update(plan);
     reset.hidden = !plan.length;
     finish.hidden = !full;
     timeline.replaceChildren();
     const steps = schedule(plan);
     for (const step of steps) {
       const row = make('li');
-      let result = 'Die Tür steht offen.';
+      let result = 'Übergabe bis ' + (step.service + 1) + '.';
       if (step.missed) result = 'Schon geschlossen.';
-      else if (step.arrival < step.service) result = 'Du wartest bis ' + step.service + '.';
+      else if (step.arrival < step.service) result = 'Warten bis ' + step.service + '. ' + result;
       row.append(
         make('strong', stops[step.id].label),
         make('span', 'Ankunft bei ' + step.arrival + '. ' + result),
@@ -243,7 +252,7 @@ function errand(root, s, done) {
       status.textContent =
         'Als du an den Ofen kommst, ist der letzte Laib vergeben. Für heute bleibt der Korb leer.';
   }
-  root.append(heading, intro, hours, paths, prompt, controls, timeline, status, foot);
+  root.append(heading, intro, hours, paths, prompt, route.map, timeline, status, foot);
   paint();
 }
 
@@ -276,8 +285,22 @@ const reports = {
   },
 };
 
-function witness(root, s, done) {
-  const verified = new Set();
+const atTheDoor =
+  '„Wenn ich bei Peter sitze, höre ich das Klopfen vorn kaum. Am Hoffenster kann ich sehen, wer kommt.“';
+
+export function witnessAccounts(corrected) {
+  const accounts = Object.values(reports).flatMap((report) => [
+    [report.speaker, report.hearsay],
+    [report.witness, report.observation],
+  ]);
+  if (corrected) accounts.push(['Berta an der Hoftür', atTheDoor]);
+  return accounts;
+}
+
+function witness(root, s, done, saveDraft) {
+  const draft = s.draft ?? {};
+  const known = Array.isArray(draft.verified) ? draft.verified : [];
+  const verified = new Set(Object.keys(reports).filter((id) => known.includes(id)));
   const cards = make('div', '', 'u-reports');
   const next = make('div', '', 'u-inquiry');
   const announce = statusLine();
@@ -287,6 +310,10 @@ function witness(root, s, done) {
   });
   finish.hidden = true;
   root.append(cards, next, announce, finish);
+
+  function remember(stage) {
+    saveDraft({ verified: [...verified], ...stage });
+  }
 
   function showReports() {
     cards.replaceChildren();
@@ -306,9 +333,30 @@ function witness(root, s, done) {
           ),
         );
       else
-        card.append(action(report.speaker + ' befragen', () => inspect(id), { 'data-trace': id }));
+        card.append(
+          action(
+            report.speaker + ' befragen',
+            () => {
+              inspect(id);
+              remember({ trace: id });
+            },
+            { 'data-trace': id },
+          ),
+        );
       cards.append(card);
     }
+    if (verified.size === 1) {
+      const [first] = verified;
+      announce.textContent =
+        'Diese Spur führt zu ' + reports[first].witness + '. Verfolge die andere Nachricht.';
+    }
+  }
+
+  function focusInquiry(heading) {
+    announce.textContent = '';
+    if (!next.isConnected) return;
+    next.scrollIntoView({ block: 'nearest' });
+    heading.focus();
   }
 
   function replaceInquiry(title, quote, instruction, controls) {
@@ -319,8 +367,7 @@ function witness(root, s, done) {
       make('p', instruction, 'u-instruction'),
       controls,
     );
-    announce.textContent = '';
-    heading.focus();
+    focusInquiry(heading);
   }
 
   function inspect(id) {
@@ -332,17 +379,21 @@ function witness(root, s, done) {
         action(
           name,
           () => {
-            if (person === report.person) inspectObservation(id);
-            else if (person === id)
-              announce.textContent =
-                report.speaker +
-                ' war bei der Übergabe oder an der Haustür nicht dabei. Frag nach der Person, auf die sich diese Nachricht stützt.';
-            else
-              announce.textContent =
-                name +
-                ' kann von einer anderen Tür erzählen. Von wem hat ' +
-                report.speaker +
-                ' diese Nachricht?';
+            if (person === report.person) {
+              inspectObservation(id);
+              remember({ trace: id, observation: true });
+              return;
+            }
+            announce.textContent =
+              person === id
+                ? report.speaker +
+                  ' war bei der Übergabe oder an der Haustür nicht dabei. Frag nach der Person, auf die sich diese Nachricht stützt.'
+                : name +
+                  ' kann von einer anderen Tür erzählen. Von wem hat ' +
+                  report.speaker +
+                  ' diese Nachricht?';
+            announce.scrollIntoView({ block: 'nearest' });
+            remember({ trace: id, feedback: announce.textContent });
           },
           { 'data-person': person },
         ),
@@ -373,17 +424,16 @@ function witness(root, s, done) {
                 fact === 'schluss'
                   ? 'Dafür hätte die Zeugin beide Türen den ganzen Tag beobachten müssen.'
                   : 'Das hat die andere Zeugin gesehen. Lies noch einmal, wo diese Frau stand.';
+              announce.scrollIntoView({ block: 'nearest' });
+              remember({ trace: id, observation: true, feedback: announce.textContent });
               return;
             }
             verified.add(id);
             next.replaceChildren();
             showReports();
             if (verified.size === 2) clarify();
-            else {
-              announce.textContent =
-                'Diese Spur führt zu ' + report.witness + '. Verfolge die andere Nachricht.';
-              cards.querySelector('button').focus();
-            }
+            else cards.querySelector('button').focus();
+            remember({});
           },
           { 'data-evidence': fact },
         ),
@@ -397,14 +447,14 @@ function witness(root, s, done) {
     );
   }
 
-  function clarify() {
+  function clarify(previousChoice) {
     const heading = focusHeading('Zwei Türen, zwei Beobachtungen');
     const decision = make('div', '', 'u-options');
-    const talk = action('An der Hoftür nachfragen', () => choose(true), {
+    const talk = action('An der Hoftür nachfragen', () => decide(true), {
       'data-clarify': 'yes',
       'aria-pressed': 'false',
     });
-    const leave = action('Beide Beobachtungen weitergeben', () => choose(false), {
+    const leave = action('Beide Beobachtungen weitergeben', () => decide(false), {
       'data-clarify': 'no',
       'aria-pressed': 'false',
     });
@@ -414,8 +464,12 @@ function witness(root, s, done) {
       make('p', 'Der Gang zu Berta und zurück kostet eine weitere Wegzeit.', 'u-instruction'),
       decision,
     );
-    announce.textContent = '';
-    heading.focus();
+    focusInquiry(heading);
+    if (typeof previousChoice === 'boolean') choose(previousChoice);
+    function decide(visit) {
+      choose(visit);
+      remember({ corrected: visit });
+    }
     function choose(visit) {
       corrected = visit;
       talk.disabled = true;
@@ -423,19 +477,30 @@ function witness(root, s, done) {
       talk.setAttribute('aria-pressed', String(visit));
       leave.setAttribute('aria-pressed', String(!visit));
       announce.textContent = visit
-        ? 'An der Hoftür sagt Berta: „Wenn ich bei Peter sitze, höre ich das Klopfen vorn kaum. Am Hoffenster kann ich sehen, wer kommt.“ Als du zurückgehst, liegt die Gasse schon im Schatten.'
+        ? 'Berta öffnet die Hoftür. ' +
+          atTheDoor +
+          ' Als du zurückgehst, liegt die Gasse schon im Schatten.'
         : 'Du nimmst Lenes und Mirjams Worte mit. Warum Berta nur die Hoftür geöffnet hat, bleibt für dich offen.';
       finish.hidden = false;
-      finish.focus();
+      if (finish.isConnected) {
+        finish.scrollIntoView({ block: 'nearest' });
+        finish.focus();
+      }
     }
   }
   showReports();
+  if (verified.size === 2) clarify(draft.corrected);
+  else if (Object.keys(reports).includes(draft.trace) && !verified.has(draft.trace)) {
+    if (draft.observation) inspectObservation(draft.trace);
+    else inspect(draft.trace);
+    if (typeof draft.feedback === 'string') announce.textContent = draft.feedback;
+  }
 }
 
-export function exercise(kind, state, done) {
+export function exercise(kind, state, done, saveDraft = () => {}) {
   const root = make('section', '', 'u-task u-' + kind);
   const builder = { loom: worktable, errand, witness }[kind];
   if (!builder) throw new Error('Unbekannte Aufgabe: ' + kind);
-  builder(root, state, done);
+  builder(root, state, done, saveDraft);
   return root;
 }

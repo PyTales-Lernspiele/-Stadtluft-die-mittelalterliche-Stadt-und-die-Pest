@@ -1,5 +1,5 @@
 import { scene } from './story.js';
-import { exercise } from './uebungen.js';
+import { exercise, witnessAccounts } from './uebungen.js';
 import { cityMap } from './karte.js';
 import { sources } from './quellen.js';
 
@@ -15,6 +15,7 @@ const icons = {
   close: '<path d="m5 5 14 14m0-14L5 19"/>',
   pin: '<path d="M19 10c0 5-7 12-7 12S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/>',
   feather: '<path d="M4 21 17 8M7 16C6 8 13 3 21 3c0 8-5 15-13 14"/>',
+  expand: '<path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>',
 };
 function icon(id) {
   const box = document.createElement('span');
@@ -83,19 +84,33 @@ let opener;
 const artwork = {
   cover: [
     'szene-0.webp',
-    'Eine junge Weberin hält gefaltetes Leinen im Arm. Hinter ihr führt die Gasse zum Stadttor.',
-    'Mit dem Leinen in der Webergasse',
+    'Eine junge Weberin blickt aus dem Werkstattfenster. Vor ihr steht ein Korb mit gefaltetem Leinen, hinter ihr liegt das Stadttor.',
+    'Am Fenster von Gertruds Webstube',
   ],
   workshop: [
     'szene-2.webp',
-    'Zwei Frauen am Webstuhl. Ein Stück ungebleichtes Leinen liegt schon auf der Walze.',
+    'Eine ältere und eine jüngere Weberin sehen einander über der gespannten Leinenbahn am Webstuhl an.',
     'Gertruds Webstube',
   ],
-  quay: ['szene-1.webp', 'Am Kai reichen Hände einen verschnürten Ballen ins Boot.', 'Am Flusskai'],
+  quay: [
+    'szene-1.webp',
+    'Auf den Planken liegt der verschnürte Leinenballen. Hinter einem leeren Lastboot überspannt eine Steinbrücke den Fluss.',
+    'Am Flusskai',
+  ],
   house: [
     'szene-3.webp',
-    'Eine Frau mit einem zugedeckten Korb wartet vor einer Holztür.',
+    'Eine Frau im grünen Umhang steht vor der schweren Holztür. Auf der Stufe wartet ein Korb mit Brot.',
     'Bertas Haustür',
+  ],
+  room: [
+    'kammer.webp',
+    'Peter blickt vom Bett zum offenen Fenster. Auf einem Hocker neben ihm liegen ein Holzlöffel und ein Leinentuch. Darauf steht ein Tonbecher.',
+    'In Peters Kammer',
+  ],
+  bakery: [
+    'backstube.webp',
+    'Auf dem bemehlten Tisch liegen die beiden Hälften eines Kerbholzes neben einem aufgebrochenen Brotlaib. Im Hintergrund glüht der Backofen.',
+    'Das Kerbholz in der Backstube',
   ],
   loom: [
     'werktisch.svg',
@@ -104,12 +119,12 @@ const artwork = {
   ],
   morning: [
     'gasse-morgen.webp',
-    'Links stößt Gertrud den ersten Werkstattladen auf. Gegenüber steht Berta mit leerem Korb in der Rundbogentür.',
+    'Gertrud öffnet links den ersten Werkstattladen. Gegenüber steht Berta in der Rundbogentür und hält mit beiden Händen einen Korb.',
     'Die Webergasse am Morgen',
   ],
   noon: [
     'gasse-mittag.webp',
-    'Beide Werkstattläden stehen offen. Gegenüber bleibt die Haustür zu, aus dem Fenster schaut eine Frau. Ein Karren rollt zum Fluss.',
+    'In der offenen Werkstatt sitzt eine Weberin am Webstuhl. Gegenüber ist die Haustür zu, aus dem Fenster schaut eine Frau. Ein beladener Karren steht auf dem Weg zum Fluss.',
     'Die Webergasse am Mittag',
   ],
   evening: [
@@ -118,16 +133,44 @@ const artwork = {
     'Die Webergasse am Abend',
   ],
 };
-function photo(id, caption) {
+function photo(id, caption, expandable = true) {
   const [file, alt, note] = artwork[id] || artwork.workshop;
-  const figure = el('figure', 'plate');
+  const figure = el('figure', 'plate plate-' + id);
   const img = el('img');
   img.src = 'bilder/' + file;
   img.alt = alt;
   const cap = el('figcaption');
-  cap.append(el('span', 'plate-mark', 'Abb.'), el('span', '', caption || note));
+  cap.append(icon('pin'), el('span', '', caption || note));
+  if (expandable) {
+    const zoom = button('', 'expand-picture', () => openPicture(note, img));
+    zoom.setAttribute('aria-label', 'Bild vergrößern');
+    zoom.replaceChildren(icon('expand'));
+    cap.append(zoom);
+  }
   figure.append(img, cap);
   return figure;
+}
+function openPicture(title, img) {
+  const body = el('div', 'picture-detail');
+  const viewport = el('div', 'picture-window');
+  viewport.setAttribute('role', 'region');
+  viewport.setAttribute('aria-label', 'Bildausschnitt mit Pfeiltasten verschieben');
+  const full = el('img', 'full-picture');
+  full.src = img.src;
+  full.alt = img.alt;
+  viewport.append(full);
+  const toggle = button('Details vergrößern', 'text-button', () => {
+    const enlarged = viewport.classList.toggle('enlarged');
+    toggle.firstElementChild.textContent = enlarged ? 'Ganzes Bild zeigen' : 'Details vergrößern';
+    viewport.tabIndex = enlarged ? 0 : -1;
+    if (enlarged) {
+      viewport.scrollLeft = (viewport.scrollWidth - viewport.clientWidth) / 2;
+      viewport.scrollTop = (viewport.scrollHeight - viewport.clientHeight) / 2;
+      viewport.focus({ preventScroll: true });
+    }
+  });
+  body.append(viewport, toggle);
+  openPanel(title, body);
 }
 function openPanel(title, content) {
   if (!panel.open) opener = document.activeElement;
@@ -154,7 +197,7 @@ function openMap(place) {
     const view = el('div', 'street-view');
     const times = { morning: 'Morgen', noon: 'Mittag', evening: 'Abend' };
     function select(id) {
-      view.replaceChildren(photo(id));
+      view.replaceChildren(photo(id, null, false));
       for (const b of controls.children)
         b.setAttribute('aria-pressed', String(b.dataset.view === id));
     }
@@ -177,13 +220,27 @@ function openJournal() {
   body.append(el('p', 'eyebrow', 'WEGBUCH VON ' + state.name));
   if (state.quote) body.append(el('blockquote', 'quote', '„' + state.quote + '“'));
   const list = el('ol', 'entries');
-  for (const entry of state.log) {
+  const entries = [...state.log];
+  const current = scene(state);
+  if (current.ending) entries.push(current);
+  for (const entry of entries) {
     const item = el('li');
     item.append(
       el('small', '', 'Tag ' + entry.day + ' · ' + entry.place),
       el('h3', '', entry.title),
-      el('p', '', entry.text),
     );
+    if (entry.text) item.append(el('p', '', entry.text));
+    if (entry.paragraphs) {
+      const details = el('details', 'reread');
+      const summary = el('summary', '', 'Szene nachlesen');
+      summary.setAttribute('aria-label', 'Szene nachlesen – ' + entry.title);
+      details.append(summary);
+      for (const line of entry.paragraphs) details.append(el('p', '', line));
+      for (const [person, words] of entry.accounts || []) {
+        details.append(el('h4', '', person), el('p', '', words));
+      }
+      item.append(details);
+    }
     list.append(item);
   }
   if (state.log.length) body.append(list);
@@ -228,6 +285,10 @@ function store() {
     /* Privater Modus ohne Speicher. */
   }
 }
+function saveDraft(draft) {
+  state.draft = draft;
+  store();
+}
 function remember(id) {
   if (id && !state.visited.includes(id)) state.visited.push(id);
 }
@@ -243,7 +304,10 @@ function visit() {
 }
 function advance(node, patch, note) {
   const previous = scene(state);
+  delete state.draft;
   state.log.push({
+    paragraphs: previous.paragraphs,
+    accounts: previous.task === 'witness' ? witnessAccounts(patch.corrected) : undefined,
     day: previous.day,
     place: previous.place,
     title: previous.title,
@@ -326,7 +390,7 @@ function coverPage() {
         render(true);
       }),
     );
-  const image = photo('cover', 'Auf dem Weg durch Weidenried');
+  const image = photo('cover');
   image.classList.add('cover-plate');
   spread.append(copy, image);
   const section = el('section', 'places');
@@ -364,7 +428,7 @@ function coverPage() {
     card.addEventListener('click', () => {
       const info = el('div', 'place-note');
       info.append(
-        photo(art),
+        photo(art, null, false),
         el('p', '', note),
         button(
           'Auf der Stadtkarte ansehen',
@@ -393,7 +457,7 @@ function taskResult(kind, patch) {
     const names = { kai: 'Kai', waschhof: 'Waschhof', backstube: 'Backstube' };
     const order = patch.plan.map((p) => names[p] || p).join(' → ');
     advance(
-      state.route + '3',
+      state.route + 'heim',
       patch,
       order +
         (patch.late
@@ -444,7 +508,9 @@ function storyPage() {
   if (current.task) {
     side.classList.add('exercise-aside');
     side.setAttribute('aria-label', 'Aufgabe zur Szene');
-    side.append(exercise(current.task, state, (patch) => taskResult(current.task, patch)));
+    side.append(
+      exercise(current.task, state, (patch) => taskResult(current.task, patch), saveDraft),
+    );
     if (current.task === 'errand')
       side.append(button('Wege auf der Stadtkarte ansehen', 'text-button', openMap, true));
     if (current.task !== 'loom') {

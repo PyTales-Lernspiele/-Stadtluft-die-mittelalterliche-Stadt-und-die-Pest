@@ -12,6 +12,12 @@
 .u-task [hidden] {
   display: none !important;
 }
+.u-errand > .u-options,
+.u-inquiry,
+.u-status,
+.u-task button {
+  scroll-margin-block: 1rem;
+}
 .u-task p,
 .u-task li,
 .u-task dd {
@@ -182,6 +188,7 @@
   outline-offset: 2px;
 }
 .u-field {
+  container-type: inline-size;
   border: none;
   margin: 0;
   padding: 0;
@@ -286,6 +293,11 @@
 .u-hours dt {
   font-weight: 650;
 }
+.u-hours dt span {
+  display: block;
+  color: var(--u-rust);
+  font-size: 0.8rem;
+}
 .u-task .u-paths {
   color: #654d38;
   font:
@@ -355,24 +367,26 @@
   }
 }
 
-@media (max-width: 480px) {
+@container (max-width: 23rem) {
   .u-worktable {
-    padding-bottom: 0.55rem;
+    padding-bottom: 1.15rem;
     background: #674a33;
   }
   .u-worktable img {
     display: block;
   }
   .u-task .u-mark {
-    top: 80%;
+    top: auto;
+    bottom: 5px;
+    transform: translateX(-50%);
     padding-inline: 0.12rem;
   }
   .u-cut-piece {
-    top: 24.6%;
-    height: 37.7%;
+    top: 10.89cqw;
+    height: 16.58cqw;
   }
   .u-fabric-label {
-    top: 42%;
+    top: 18.5cqw;
     padding: 0.08rem 0.19rem;
   }
 }
